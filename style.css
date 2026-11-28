@@ -210,3 +210,11 @@
   #buttons{grid-template-columns:repeat(3,52px);gap:5px}
   #buttons button{min-width:52px;height:49px;font-size:8px}
 }
+
+
+/* Botão de chute ligeiramente maior, mantendo os demais comandos */
+#buttons button[data-a="shoot"]{
+  transform:scale(1.08);
+  transform-origin:center;
+  z-index:2;
+}
