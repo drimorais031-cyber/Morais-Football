@@ -20,7 +20,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
       - name: Check JavaScript syntax
-        run: node --check game.js
+        run: node --check src/main.js && node --check src/scene.js && node --check src/ai.js && node --check src/controls.js && node --check src/physics.js && node --check src/match.js && node --check src/brand.js && node --check src/mascot.js
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site
