@@ -234,3 +234,8 @@
   transform-origin:center;
   z-index:2;
 }
+
+
+/* Novo aumento adicional de 10% no analógico e no chute */
+#stickZone{transform:scale(1.265);transform-origin:center}
+#buttons button[data-a="shoot"]{transform:scale(1.2474);transform-origin:center;z-index:2}
