@@ -221,18 +221,24 @@ function loop(){
       }).sort((a,b)=>b.score-a.score)[0];
       if(receiver){
         const len=Math.hypot(receiver.dx,receiver.dz)||1;
-        ball.kick({x:receiver.dx/len,z:receiver.dz/len},THREE.MathUtils.clamp(16+receiver.distance*.13,17,24),4.2,keeper.id,receiver.p.id);
-      }else ball.kick({x:-1,z:0},18,4,keeper.id);
+        const dir={x:receiver.dx/len,z:receiver.dz/len};
+        // A bola sai das mãos e já nasce à frente do goleiro para não ser agarrada de novo.
+        ball.reset(keeper.mesh.position.x+dir.x*2.6,keeper.mesh.position.z+dir.z*2.6);
+        ball.kick(dir,THREE.MathUtils.clamp(16+receiver.distance*.13,17,24),4.2,keeper.id,receiver.p.id);
+      }else{
+        ball.reset(keeper.mesh.position.x-2.6,keeper.mesh.position.z);
+        ball.kick({x:-1,z:0},18,4,keeper.id);
+      }
       keeper.arms?.forEach(a=>{a.rotation.x=0;a.rotation.z=0;});
       goalkeeperHolding=null;goalkeeperHoldTime=0;ballReleaseTimer=1.0;awayPossessionId=receiver?.p.id??-1;
       say("GOLEIRO RIVAL LANÇA A BOLA!");
     }
   }else{
-    const keeper=world.players.filter(p=>p.role==="GK").find(p=>{
+    const keeper=ballReleaseTimer<=0?world.players.filter(p=>p.role==="GK").find(p=>{
       const bp=ball.mesh.position,dx=bp.x-p.mesh.position.x,dz=bp.z-p.mesh.position.z;
       const inArea=p.team===0?bp.x<-39:bp.x>39;
       return inArea&&Math.abs(bp.z)<10.5&&Math.hypot(dx,dz)<2.15&&bp.y<3.5;
-    });
+    }):null;
     if(keeper){
       goalkeeperHolding=keeper;goalkeeperHoldTime=0;awayPossessionId=-1;charge=0;shotPlayer=null;
       ballReleaseTimer=2.2;
