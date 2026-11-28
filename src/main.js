@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { createScene } from "./scene.js?v=morais-ai-attack-shoot-20261128";
-import { BallPhysics } from "./physics.js?v=morais-ai-attack-shoot-20261128";
-import { Controls } from "./controls.js?v=morais-ai-attack-shoot-20261128";
-import { updateAI, updateGoalkeepers } from "./ai.js?v=morais-ai-attack-shoot-20261128";
-import { Match } from "./match.js?v=morais-ai-attack-shoot-20261128";
+import { createScene } from "./scene.js?v=morais-ai-true-possession-shoot-20261128";
+import { BallPhysics } from "./physics.js?v=morais-ai-true-possession-shoot-20261128";
+import { Controls } from "./controls.js?v=morais-ai-true-possession-shoot-20261128";
+import { updateAI, updateGoalkeepers } from "./ai.js?v=morais-ai-true-possession-shoot-20261128";
+import { Match } from "./match.js?v=morais-ai-true-possession-shoot-20261128";
 
 const $=s=>document.querySelector(s);
 const TEAMS=[
@@ -62,7 +62,7 @@ $("#introSkip").addEventListener("click",finishIntro);
 setTimeout(finishIntro,9800);
 const world=createScene(),controls=new Controls(),ball=new BallPhysics(world.ball),clock=new THREE.Clock();
 const home=world.players.filter(p=>p.team===0);
-let active=3,charge=0,lastSwitch=0,shotPlayer=null,ballReleaseTimer=0,awayShotCooldown=1.2;
+let active=3,charge=0,lastSwitch=0,shotPlayer=null,ballReleaseTimer=0,awayShotCooldown=1.4,awayPossessionId=-1;
 const say=message=>{const n=$("#notice");n.textContent=message;clearTimeout(say.timer);say.timer=setTimeout(()=>n.textContent="",1400)};
 const match=new Match(score=>{$("#homeScore").textContent=score.home;$("#awayScore").textContent=score.away;$("#clock").textContent=match.format()},say);
 let displayedHalf=1;
@@ -191,32 +191,43 @@ function loop(){
   if(!possession){const closest=nearestTeammate();if(closest&&distance2(closest.mesh.position,ball.mesh.position)+1.25<distance2(controlled.mesh.position,ball.mesh.position)){select(closest);controlled=world.players[active]}}
   awayShotCooldown=Math.max(0,awayShotCooldown-dt);
   updateAI(world.players,ball.mesh.position,dt,active,possession);updateGoalkeepers(world.players,ball.mesh.position,dt);
-  // A equipe visitante também conduz a bola em direção ao gol do usuário.
   const awayPlayers=world.players.filter(p=>p.team===1&&p.role!=="GK");
-  const awayCarrier=awayPlayers
-    .filter(p=>distance2(p.mesh.position,ball.mesh.position)<2.55&&ball.mesh.position.y<1.8)
-    .sort((a,b)=>distance2(a.mesh.position,ball.mesh.position)-distance2(b.mesh.position,ball.mesh.position))[0];
-  if(awayCarrier&&ballReleaseTimer<=0){
+  let awayCarrier=world.players.find(p=>p.id===awayPossessionId)||null;
+  // Roubo de bola: o adversário toma a posse quando chega perto do jogador/bola.
+  if(!awayCarrier&&ballReleaseTimer<=0&&ball.mesh.position.y<1.7){
+    awayCarrier=awayPlayers
+      .filter(p=>distance2(p.mesh.position,ball.mesh.position)<2.0)
+      .sort((a,b)=>distance2(a.mesh.position,ball.mesh.position)-distance2(b.mesh.position,ball.mesh.position))[0]||null;
+    if(awayCarrier){
+      awayPossessionId=awayCarrier.id;
+      ball.trapAtPlayer(awayCarrier);
+      say("ADVERSÁRIO DOMINOU A BOLA!");
+    }
+  }
+  if(awayCarrier&&awayPossessionId===awayCarrier.id&&ballReleaseTimer<=0){
     const p=awayCarrier.mesh.position;
-    const goalZ=THREE.MathUtils.clamp(-p.z*.48,-4.8,4.8);
-    const dx=-50-p.x,dz=goalZ-p.z,len=Math.hypot(dx,dz)||1;
-    const speed=p.x<-24?5.2:7.4,response=1-Math.exp(-8*dt);
+    const targetZ=THREE.MathUtils.clamp(-p.z*.52,-4.8,4.8);
+    const dx=-50-p.x,dz=targetZ-p.z,len=Math.hypot(dx,dz)||1;
+    const speed=p.x<-24?5.4:7.6,response=1-Math.exp(-9*dt);
     awayCarrier.velocity.x+=(dx/len*speed-awayCarrier.velocity.x)*response;
     awayCarrier.velocity.z+=(dz/len*speed-awayCarrier.velocity.z)*response;
   }
   for(const p of world.players)movePlayer(p,dt,input,p.id===active);
-  if(awayCarrier&&awayShotCooldown<=0&&awayCarrier.mesh.position.x<-19){
-    const p=awayCarrier.mesh.position;
-    const targetZ=THREE.MathUtils.clamp(-p.z*.62,-5.4,5.4);
-    const dx=-50-p.x,dz=targetZ-p.z,len=Math.hypot(dx,dz)||1;
-    ball.reset(p.x-dx/len*1.45,p.z-dz/len*1.45);
-    ball.kick({x:dx/len,z:dz/len},THREE.MathUtils.clamp(25+(25+p.x)*.12,25,34),3.1,awayCarrier.id);
-    awayCarrier.action="shoot";awayCarrier.actionTime=0;
-    awayShotCooldown=3.2;ballReleaseTimer=1.0;
-    say("CHUTE DOS ADVERSÁRIOS!");
+  if(awayCarrier&&awayPossessionId===awayCarrier.id&&ballReleaseTimer<=0){
+    ball.trapAtPlayer(awayCarrier);
+    // Finaliza quando entra no campo de ataque, mirando o centro do gol.
+    if(awayShotCooldown<=0&&awayCarrier.mesh.position.x<-18){
+      const p=awayCarrier.mesh.position;
+      const targetZ=THREE.MathUtils.clamp(-p.z*.38,-3.8,3.8);
+      const dx=-50-p.x,dz=targetZ-p.z,len=Math.hypot(dx,dz)||1;
+      ball.kick({x:dx/len,z:dz/len},THREE.MathUtils.clamp(27+(25+p.x)*.10,27,36),2.7,awayCarrier.id);
+      awayCarrier.action="shoot";awayCarrier.actionTime=0;
+      awayPossessionId=-1;awayShotCooldown=2.8;ballReleaseTimer=1.05;
+      say("CHUTE DOS ADVERSÁRIOS!");
+    }
   }
   let ballDistance=distance2(controlled.mesh.position,ball.mesh.position);
-  const hasBall=ballReleaseTimer<=0&&ballDistance<2.65&&ball.mesh.position.y<1.65;
+  const hasBall=awayPossessionId<0&&ballReleaseTimer<=0&&ballDistance<2.65&&ball.mesh.position.y<1.65;
   if(hasBall&&!input.shoot&&!input.shootTap)controlBall(controlled,input,dt);
   // Entradas de toque são armazenadas pelos eventos: um toque rápido não se perde entre frames.
   if((input.shoot||input.shootTap)&&hasBall){
@@ -233,6 +244,7 @@ function loop(){
   ball.update(dt,world.players,team=>{
     match.goal(team);
     ball.reset();
+    awayPossessionId=-1;awayShotCooldown=1.4;
     resetKickoff(1-team);
     world.players.filter(p=>p.team===team).forEach(p=>{p.action="idle";p.actionTime=0;p.forceModelAction=false;p.velocity.x=0;p.velocity.z=0;p.celebrating=true;});
     say("GOL! COMEMORAÇÃO!");
