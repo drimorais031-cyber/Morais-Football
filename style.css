@@ -188,3 +188,25 @@
   #buttons{grid-template-columns:repeat(3,40px);gap:3px}
   #buttons button{height:38px}
 }
+
+
+/* Comandos maiores para toque confortável no celular */
+#buttons{
+  grid-template-columns:repeat(3,clamp(54px,10vw,64px));
+  gap:6px;
+}
+#buttons button{
+  min-width:54px;
+  height:clamp(52px,9vw,62px);
+  font-size:9px;
+  font-weight:900;
+  border-width:1.5px;
+}
+@media(max-width:800px){
+  #buttons{grid-template-columns:repeat(3,56px);gap:6px}
+  #buttons button{min-width:56px;height:54px;font-size:9px}
+}
+@media(max-height:480px){
+  #buttons{grid-template-columns:repeat(3,52px);gap:5px}
+  #buttons button{min-width:52px;height:49px;font-size:8px}
+}
