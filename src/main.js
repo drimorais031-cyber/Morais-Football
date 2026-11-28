@@ -191,7 +191,7 @@ function loop(){
   const possession=teamHasPossession();
   if(!possession){const closest=nearestTeammate();if(closest&&distance2(closest.mesh.position,ball.mesh.position)+1.25<distance2(controlled.mesh.position,ball.mesh.position)){select(closest);controlled=world.players[active]}}
   awayShotCooldown=Math.max(0,awayShotCooldown-dt);
-  updateAI(world.players,ball.mesh.position,dt,active,possession);updateGoalkeepers(world.players,ball.mesh.position,dt);
+  updateAI(world.players,ball.mesh.position,dt,active,possession);updateGoalkeepers(world.players.filter(p=>p!==goalkeeperHolding),ball.mesh.position,dt);
   // O goleiro encaixa a bola com as mãos dentro da área e a segura antes da reposição.
   if(goalkeeperHolding){
     const keeper=goalkeeperHolding,dir=keeper.team===0?1:-1;
