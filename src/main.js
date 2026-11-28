@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { createScene } from "./scene.js?v=morais-ai-movement-20261128";
-import { BallPhysics } from "./physics.js?v=morais-ai-movement-20261128";
-import { Controls } from "./controls.js?v=morais-ai-movement-20261128";
-import { updateAI, updateGoalkeepers } from "./ai.js?v=morais-ai-movement-20261128";
-import { Match } from "./match.js?v=morais-ai-movement-20261128";
+import { createScene } from "./scene.js?v=morais-ai-active-press-20261128";
+import { BallPhysics } from "./physics.js?v=morais-ai-active-press-20261128";
+import { Controls } from "./controls.js?v=morais-ai-active-press-20261128";
+import { updateAI, updateGoalkeepers } from "./ai.js?v=morais-ai-active-press-20261128";
+import { Match } from "./match.js?v=morais-ai-active-press-20261128";
 
 const $=s=>document.querySelector(s);
 const TEAMS=[
@@ -121,7 +121,7 @@ function movePlayer(player,dt,input,controlled){
   } else {p.y=0;if(player.celebrationRing)player.celebrationRing.visible=false;}
   const speed=Math.hypot(player.velocity.x,player.velocity.z);
   if(speed>.25)player.mesh.rotation.y=Math.atan2(player.velocity.x,player.velocity.z);
-  if(!controlled){player.velocity.x*=Math.exp(-1.5*dt);player.velocity.z*=Math.exp(-1.5*dt)}
+  // A IA controla a desaceleração dentro do steering; não apagar a velocidade aqui.
   // Prioriza os clipes do GLB; mantém animação procedural como fallback.
   player.phase+=speed*dt*1.8;
   player.actionTime=(player.actionTime||0)+dt;
