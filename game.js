@@ -23,7 +23,8 @@ try {
 const $=id=>document.getElementById(id), viewport=$('viewport');
 let scene,camera,renderer,clock3,players=[],ball,active=null,raf=0,running=false,paused=false,seconds=0,score=[0,0],move={x:0,z:0},sprint=false,slideTimer=0,keys={},last=0,goalPause=0,possessionTeam=null,possessionCandidate=null,possessionCandidateTime=0,lastKick=0,aiDecisionTimer=0,aiCarrier=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),FIELD_X=48,FIELD_Z=30;
-const formations=[[-21,0],[-14,-10],[-14,-3],[-14,4],[-14,10],[-6,-11],[-6,-4],[-6,4],[-6,11],[1,-5],[1,5]];
+// 5x5: goleiro, dois defensores, um meio-campista e um atacante.
+const formations=[[-21,0],[-12,-8],[-12,8],[-3,0],[6,0]];
 function mat(color,roughness=.8){return new THREE.MeshStandardMaterial({color,roughness})}
 function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);scene.add(o);return o}
 function line(points,color=0xffffff){const g=new THREE.BufferGeometry().setFromPoints(points.map(p=>new THREE.Vector3(p[0],.035,p[1])));scene.add(new THREE.Line(g,new THREE.LineBasicMaterial({color,transparent:true,opacity:.9})))}
@@ -138,7 +139,7 @@ function buildPitch(){
 }
 function setup(){
  players=[];for(let t=0;t<2;t++)formations.forEach((p,i)=>{const x=t===0?p[0]:-p[0],z=t===0?p[1]:-p[1];players.push(makePlayer(t,i,x,z))});
- active=players.find(p=>p.team===0&&p.index===9);active.ring.visible=true;
+ active=players.find(p=>p.team===0&&p.index===4);active.ring.visible=true;
  const ballCanvas=document.createElement('canvas');ballCanvas.width=1024;ballCanvas.height=512;
  const ctx=ballCanvas.getContext('2d');ctx.fillStyle='#f4f4ec';ctx.fillRect(0,0,1024,512);
  const pentagon=(cx,cy,r,rotation)=>{ctx.beginPath();for(let k=0;k<5;k++){const a=rotation+k*Math.PI*2/5;const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;if(k===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.closePath();ctx.fill()};
@@ -324,8 +325,8 @@ function update(dt){
     tx=predictedX-attackDir*.55;tz=predictedZ;
    }else{
     const forwardProgress=(ballX-p.homeX)*attackDir;
-    const isForward=p.index>=9;
-    const isWide=p.index===1||p.index===4||p.index===5||p.index===8;
+    const isForward=p.index===4;
+    const isWide=p.index===1||p.index===2;
     const runAhead=(isForward?7.2:(isWide?4.2:2.6))+clamp(forwardProgress*.22,0,4.5);
     const lane=p.homeZ===0?(p.index%2? -4:4):p.homeZ;
     tx=p.homeX+attackDir*runAhead+attackDir*clamp((ballX-p.homeX)*.28,-2,7);
