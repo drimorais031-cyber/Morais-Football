@@ -218,3 +218,19 @@
   transform-origin:center;
   z-index:2;
 }
+
+
+/* Ajuste fino dos controles: analógico +15%, comandos +5% e chute +5% adicional */
+#stickZone{
+  transform:scale(1.15);
+  transform-origin:center;
+}
+#buttons button{
+  transform:scale(1.05);
+  transform-origin:center;
+}
+#buttons button[data-a="shoot"]{
+  transform:scale(1.134);
+  transform-origin:center;
+  z-index:2;
+}
