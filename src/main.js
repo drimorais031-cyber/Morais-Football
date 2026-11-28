@@ -63,6 +63,7 @@ setTimeout(finishIntro,9800);
 const world=createScene(),controls=new Controls(),ball=new BallPhysics(world.ball),clock=new THREE.Clock();
 const home=world.players.filter(p=>p.team===0);
 let active=3,charge=0,lastSwitch=0,shotPlayer=null,ballReleaseTimer=0,awayShotCooldown=1.4,awayPossessionId=-1;
+let goalkeeperHolding=null,goalkeeperHoldTime=0;
 const say=message=>{const n=$("#notice");n.textContent=message;clearTimeout(say.timer);say.timer=setTimeout(()=>n.textContent="",1400)};
 const match=new Match(score=>{$("#homeScore").textContent=score.home;$("#awayScore").textContent=score.away;$("#clock").textContent=match.format()},say);
 let displayedHalf=1;
@@ -191,6 +192,31 @@ function loop(){
   if(!possession){const closest=nearestTeammate();if(closest&&distance2(closest.mesh.position,ball.mesh.position)+1.25<distance2(controlled.mesh.position,ball.mesh.position)){select(closest);controlled=world.players[active]}}
   awayShotCooldown=Math.max(0,awayShotCooldown-dt);
   updateAI(world.players,ball.mesh.position,dt,active,possession);updateGoalkeepers(world.players,ball.mesh.position,dt);
+  // O goleiro encaixa a bola com as mãos dentro da área e a segura antes da reposição.
+  if(goalkeeperHolding){
+    const keeper=goalkeeperHolding,dir=keeper.team===0?1:-1;
+    ball.mesh.position.set(keeper.mesh.position.x+dir*.62,1.62,keeper.mesh.position.z+.08);
+    ball.v.x=ball.v.y=ball.v.z=0;
+    goalkeeperHoldTime+=dt;
+    keeper.arms?.forEach((arm,i)=>{arm.rotation.x=-.85;arm.rotation.z=(i===0?1:-1)*.28;});
+    if(goalkeeperHoldTime>=1.8){
+      ball.kick({x:dir,z:(keeper.mesh.position.z>0?-.12:.12)},15,3.2,keeper.id);
+      keeper.arms?.forEach(arm=>{arm.rotation.x=0;arm.rotation.z=0;});
+      goalkeeperHolding=null;goalkeeperHoldTime=0;ballReleaseTimer=1.0;
+      say("GOLEIRO REPÕE A BOLA!");
+    }
+  }else{
+    const keeper=world.players.filter(p=>p.role==="GK").find(p=>{
+      const bp=ball.mesh.position,dx=bp.x-p.mesh.position.x,dz=bp.z-p.mesh.position.z;
+      const inArea=p.team===0?bp.x<-39:bp.x>39;
+      return inArea&&Math.abs(bp.z)<10.5&&Math.hypot(dx,dz)<2.15&&bp.y<3.5;
+    });
+    if(keeper){
+      goalkeeperHolding=keeper;goalkeeperHoldTime=0;awayPossessionId=-1;charge=0;shotPlayer=null;
+      ballReleaseTimer=2.2;
+      say("GOLEIRO AGARROU A BOLA!");
+    }
+  }
   const awayPlayers=world.players.filter(p=>p.team===1&&p.role!=="GK");
   let awayCarrier=world.players.find(p=>p.id===awayPossessionId)||null;
   // Roubo de bola: o adversário toma a posse quando chega perto do jogador/bola.
@@ -241,7 +267,7 @@ function loop(){
     shoot(controlled,14,input);
     charge=0;shotPlayer=null;
   }
-  ball.update(dt,world.players,team=>{
+  if(!goalkeeperHolding)ball.update(dt,world.players,team=>{
     match.goal(team);
     ball.reset();
     awayPossessionId=-1;awayShotCooldown=1.4;
