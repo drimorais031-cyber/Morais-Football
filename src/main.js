@@ -199,11 +199,33 @@ function loop(){
     ball.v.x=ball.v.y=ball.v.z=0;
     goalkeeperHoldTime+=dt;
     keeper.arms?.forEach((arm,i)=>{arm.rotation.x=-.85;arm.rotation.z=(i===0?1:-1)*.28;});
-    if(goalkeeperHoldTime>=1.8){
-      ball.kick({x:dir,z:(keeper.mesh.position.z>0?-.12:.12)},15,3.2,keeper.id);
-      keeper.arms?.forEach(arm=>{arm.rotation.x=0;arm.rotation.z=0;});
-      goalkeeperHolding=null;goalkeeperHoldTime=0;ballReleaseTimer=1.0;
-      say("GOLEIRO REPÕE A BOLA!");
+    if(keeper.team===0){
+      // O goleiro do usuário fica sob controle até escolher a reposição.
+      if(active!==keeper.id)select(keeper);
+      if(input.pass){pass(keeper,false,input);goalkeeperHolding=null;goalkeeperHoldTime=0;keeper.arms?.forEach(a=>{a.rotation.x=0;a.rotation.z=0;});}
+      else if(input.through){pass(keeper,true,input);goalkeeperHolding=null;goalkeeperHoldTime=0;keeper.arms?.forEach(a=>{a.rotation.x=0;a.rotation.z=0;});}
+      else if(input.shootTap){shoot(keeper,30,input,0);goalkeeperHolding=null;goalkeeperHoldTime=0;keeper.arms?.forEach(a=>{a.rotation.x=0;a.rotation.z=0;});}
+      else if(goalkeeperHoldTime>8){
+        pass(keeper,true,{x:1,z:keeper.mesh.position.z>0?-.2:.2});
+        goalkeeperHolding=null;goalkeeperHoldTime=0;keeper.arms?.forEach(a=>{a.rotation.x=0;a.rotation.z=0;});
+        say("REPOSIÇÃO AUTOMÁTICA!");
+      }
+    }else if(goalkeeperHoldTime>=.85){
+      // O goleiro rival procura um companheiro adiantado e com espaço para receber.
+      const teammates=world.players.filter(p=>p.team===1&&p.role!=="GK");
+      const receiver=teammates.map(p=>{
+        const dx=p.mesh.position.x-keeper.mesh.position.x,dz=p.mesh.position.z-keeper.mesh.position.z;
+        const distance=Math.hypot(dx,dz),forward=-dx;
+        const pressure=world.players.filter(q=>q.team===0).reduce((v,q)=>v+(distance2(q.mesh.position,p.mesh.position)<4?2.5:0),0);
+        return {p,dx,dz,distance,score:forward*.9-distance*.22-pressure+Math.max(0,12-distance)*.08};
+      }).sort((a,b)=>b.score-a.score)[0];
+      if(receiver){
+        const len=Math.hypot(receiver.dx,receiver.dz)||1;
+        ball.kick({x:receiver.dx/len,z:receiver.dz/len},THREE.MathUtils.clamp(16+receiver.distance*.13,17,24),4.2,keeper.id,receiver.p.id);
+      }else ball.kick({x:-1,z:0},18,4,keeper.id);
+      keeper.arms?.forEach(a=>{a.rotation.x=0;a.rotation.z=0;});
+      goalkeeperHolding=null;goalkeeperHoldTime=0;ballReleaseTimer=1.0;awayPossessionId=receiver?.p.id??-1;
+      say("GOLEIRO RIVAL LANÇA A BOLA!");
     }
   }else{
     const keeper=world.players.filter(p=>p.role==="GK").find(p=>{
