@@ -6,7 +6,7 @@ try {
   } catch (firstError) {
     THREE = await import('https://unpkg.com/three@0.161.0/build/three.module.js');
   }
-  const stadiumModule = await import('./stadium-upgrade.js?v=morais-arena-livefix-20261128-b');
+  const stadiumModule = await import('./stadium-upgrade.js?v=morais-arena-final-20261128');
   buildModernStadium = stadiumModule.buildModernStadium;
   createModernPitchTexture = stadiumModule.createModernPitchTexture;
 } catch (loadError) {
@@ -153,17 +153,18 @@ function setup(){
 function nearest(team){return players.filter(p=>p.team===team&&p.index!==0).sort((a,b)=>Math.hypot(a.x-ball.position.x,a.z-ball.position.z)-Math.hypot(b.x-ball.position.x,b.z-ball.position.z))[0]}
 function selectPlayer(){
  if(!running||paused||!ball||!players.length)return;
- // SWITCH escolhe sempre o atleta de linha mais próximo da bola.
- let closest=null,closestDistance=Infinity;
- for(const p of players){
-  if(p.team!==0||p.index===0)continue;
-  const distance=Math.hypot(p.x-ball.position.x,p.z-ball.position.z);
-  if(distance<closestDistance){closest=p;closestDistance=distance}
- }
- if(!closest)return;
+ // Alterna para o atleta de linha mais próximo. Se o atual já for o mais próximo,
+ // seleciona o segundo da lista para que o comando sempre produza uma troca visível.
+ const candidates=players.filter(p=>p.team===0&&p.index!==0)
+  .map(p=>({player:p,distance:Math.hypot(p.x-ball.position.x,p.z-ball.position.z)}))
+  .sort((a,b)=>a.distance-b.distance);
+ if(!candidates.length)return;
+ let choice=candidates[0];
+ if(choice.player===active&&candidates.length>1)choice=candidates[1];
+ if(choice.player===active)return;
  if(active)active.ring.visible=false;
- active=closest;active.ring.visible=true;
- $('status').textContent='Controle: jogador mais próximo da bola';
+ active=choice.player;active.ring.visible=true;
+ $('status').textContent='Jogador selecionado: '+(active.index+1);
 }
 function kick(type){
  if(!running||paused||goalPause>0||!active||!ball)return;
