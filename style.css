@@ -239,3 +239,22 @@
 /* Novo aumento adicional de 10% no analógico e no chute */
 #stickZone{transform:scale(1.265);transform-origin:center}
 #buttons button[data-a="shoot"]{transform:scale(1.2474);transform-origin:center;z-index:2}
+
+
+/* Ajuste de ergonomia: analógico +20% adicional e comandos mais separados */
+#stickZone{
+  transform:scale(1.518);
+  transform-origin:center;
+}
+#buttons{
+  column-gap:12px;
+  row-gap:10px;
+}
+@media(max-width:800px){
+  #buttons{column-gap:12px;row-gap:10px}
+  #mobile{gap:12px}
+}
+@media(max-height:480px){
+  #buttons{column-gap:10px;row-gap:8px}
+  #mobile{gap:10px}
+}
