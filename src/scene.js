@@ -233,7 +233,7 @@ function makePlayer(id,team,role,x,z,players,scene){
     group.add(model);visual.visible=false;
     const mixer=new THREE.AnimationMixer(model),actions={};
     if(p.teamKit)applyModelKit(model,p.teamKit);
-    for(const clip of gltf.animations){const action=mixer.clipAction(clip);actions[clip.name.toLowerCase()]=action;}
+    for(const clip of gltf.animations){const name=clip.name.toLowerCase(),action=mixer.clipAction(clip);actions[name]=action;if(name==="kick")actions.shoot=action;if(name==="celebration")actions.celebrate=action;if(name==="celebrate")actions.celebration=action;}
     const idle=actions.idle||Object.values(actions)[0];
     if(idle){idle.play();p.currentModelAction=idle;}
     p.modelRoot=model;p.mixer=mixer;p.modelActions=actions;

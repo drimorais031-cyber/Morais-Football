@@ -1,9 +1,9 @@
 import * as THREE from "three";
-import { createScene } from "./scene.js?v=morais-ai-true-possession-shoot-20261128";
-import { BallPhysics } from "./physics.js?v=morais-ai-true-possession-shoot-20261128";
-import { Controls } from "./controls.js?v=morais-ai-true-possession-shoot-20261128";
-import { updateAI, updateGoalkeepers } from "./ai.js?v=morais-ai-true-possession-shoot-20261128";
-import { Match } from "./match.js?v=morais-ai-true-possession-shoot-20261128";
+import { createScene } from "./scene.js?v=morais-full-recovery-20261128";
+import { BallPhysics } from "./physics.js?v=morais-full-recovery-20261128";
+import { Controls } from "./controls.js?v=morais-full-recovery-20261128";
+import { updateAI, updateGoalkeepers } from "./ai.js?v=morais-full-recovery-20261128";
+import { Match } from "./match.js?v=morais-full-recovery-20261128";
 
 const $=s=>document.querySelector(s);
 const TEAMS=[
@@ -128,7 +128,7 @@ function movePlayer(player,dt,input,controlled){
   player.actionTime=(player.actionTime||0)+dt;
   const moving=speed>.25;
   if(player.mixer&&player.modelActions){
-    const key=player.action==="pass"?"pass":player.action==="shoot"?"shoot":moving?"run":"idle";
+    const key=player.celebrating?"celebrate":player.action==="pass"?"pass":player.action==="shoot"?"shoot":moving?"run":"idle";
     const next=player.modelActions[key]||player.modelActions.idle;
     if(next&&(next!==player.currentModelAction||player.forceModelAction)){
       player.forceModelAction=false;
@@ -246,7 +246,7 @@ function loop(){
     ball.reset();
     awayPossessionId=-1;awayShotCooldown=1.4;
     resetKickoff(1-team);
-    world.players.filter(p=>p.team===team).forEach(p=>{p.action="idle";p.actionTime=0;p.forceModelAction=false;p.velocity.x=0;p.velocity.z=0;p.celebrating=true;});
+    world.players.filter(p=>p.team===team).forEach(p=>{p.action="idle";p.actionTime=0;p.forceModelAction=false;p.velocity.x=0;p.velocity.z=0;p.celebrating=true;p.action="celebrate";p.actionTime=0;p.forceModelAction=true;});
     say("GOL! COMEMORAÇÃO!");
   },active);
   $("#power").style.width=charge+"%";
